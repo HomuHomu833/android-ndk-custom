@@ -547,6 +547,8 @@ build_binutils() {
     windows) ldflags="--static" ;;
     *)       cflags="$cflags $CROSS_CFLAGS"; cxxflags="$cxxflags $CROSS_CFLAGS"; ldflags="$CROSS_LDFLAGS" ;;
   esac
+  # NetBSD: posix_fallocate fails with EOPNOTSUPP, gold then refuses to write
+  [ "${SYSTEM_NAME:-}" = NetBSD ] && export ac_cv_func_posix_fallocate=no ac_cv_func_fallocate=no
   for arch in aarch64 arm i686 x86_64; do
     t="$arch-linux-android"; [ "$arch" = arm ] && t=arm-linux-androideabi
     ( mkdir -p "$BUILD/binutils/$t" && cd "$BUILD/binutils/$t"
