@@ -1766,6 +1766,10 @@ endif()' "${files[@]}"
 }
 
 assemble_windows() {
+  # r20's ndk-stack.py looks for llvm-symbolizer without .exe on Windows
+  local f; for f in "$NDK"/prebuilt/*/bin/ndk-stack.py; do
+    [ -f "$f" ] && sed -i "s|'llvm-symbolizer')|'llvm-symbolizer' + ('.exe' if os.name == 'nt' else ''))|" "$f"
+  done
   local PREBUILT_BIN="$NDK/prebuilt/windows-x86_64/bin"
 
   strip_debugger
