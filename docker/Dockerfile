@@ -97,6 +97,8 @@ RUN arch="$(uname -m)"; \
 
 # zig-as-llvm: thin cc/c++/ar/... wrappers around zig, keyed off $ZIG_TARGET.
 # The wrappers `exec zig ...`, so zig must be on PATH (below) for linux/bsd builds.
+# The ref file changes with every push, so the build cache cannot keep a stale clone.
+ADD https://api.github.com/repos/${REPO_OWNER}/zig-as-llvm/git/refs/heads/main /opt/.zig-as-llvm.ref
 RUN if [ ! -f /opt/.no-zig ]; then \
         git clone --depth 1 "https://github.com/${REPO_OWNER}/zig-as-llvm" /opt/zig-as-llvm; \
     fi
