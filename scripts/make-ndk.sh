@@ -1588,6 +1588,12 @@ rename_host() {
   sed -i "s|^HOST_TAG64 := .*|HOST_TAG64 := $tag|" "$NDK/build/core/init.mk"
   grep -q "^HOST_TAG64 := $tag\$" "$NDK/build/core/init.mk" \
     || { echo "init.mk: HOST_TAG64 not patched" >&2; exit 1; }
+  # r26+ scripts guess the tag from uname -m; a 32-bit NDK on a 64-bit kernel guesses wrong
+  local c="$NDK/build/tools/ndk_bin_common.sh"
+  if [ -f "$c" ]; then
+    sed -i -e "s|^HOST_TAG=\$HOST_OS-\$HOST_ARCH\$|HOST_TAG=$tag|" -e 's|^\(  \*) echo "ERROR: Unknown host CPU architecture.*\)exit 1;;|\1;;|' "$c"
+    grep -q "^HOST_TAG=$tag\$" "$c" || { echo "ndk_bin_common.sh: HOST_TAG not patched" >&2; exit 1; }
+  fi
   local f
   for f in "$NDK/ndk-stack" "$NDK/ndk-which"; do
     sed -i "s|linux-x86_64|$tag|g" "$f"
