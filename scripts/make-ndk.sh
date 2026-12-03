@@ -276,7 +276,9 @@ patch_sysroot_arc4random() {
 link_mimalloc() {
   local mi="$BUILD/mimalloc-2.2.4"
   [ -f "$mi/src/static.c" ] || fetch_unpack https://github.com/microsoft/mimalloc/archive/refs/tags/v2.2.4.tar.gz "$BUILD/mimalloc.tar.gz" "$BUILD"
-  "$CROSS_CC" $CROSS_CFLAGS -O2 -DNDEBUG -DMI_MALLOC_OVERRIDE -Wno-date-time -ftls-model=local-exec -I"$mi/include" -c "$mi/src/static.c" -o "$BUILD/mimalloc.o"
+  local tls=local-exec
+  case "$CROSS_LDFLAGS" in *-static\ *|*-static) ;; *) tls="initial-exec -fPIC" ;; esac
+  "$CROSS_CC" $CROSS_CFLAGS -O2 -DNDEBUG -DMI_MALLOC_OVERRIDE -Wno-date-time -ftls-model=$tls -I"$mi/include" -c "$mi/src/static.c" -o "$BUILD/mimalloc.o"
   CROSS_LDFLAGS="$CROSS_LDFLAGS $BUILD/mimalloc.o"
 }
 
