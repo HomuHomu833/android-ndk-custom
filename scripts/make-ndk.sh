@@ -338,6 +338,14 @@ setup_toolchain() {
         *musl*) CROSS_CFLAGS="-static -fno-sanitize=undefined"; CROSS_LDFLAGS="-static" ;;
         *)      CROSS_LDFLAGS="-static-libstdc++ -static-libgcc" ;;
       esac
+      # musl: everything links static, so mimalloc can replace musl's malloc
+      # (a global lock) in every executable.
+      case "$TARGET" in *musl*)
+        local mi="$BUILD/mimalloc-2.2.4"
+        [ -f "$mi/src/static.c" ] || fetch_unpack https://github.com/microsoft/mimalloc/archive/refs/tags/v2.2.4.tar.gz "$BUILD/mimalloc.tar.gz" "$BUILD"
+        "$CROSS_CC" $CROSS_CFLAGS -O2 -DNDEBUG -DMI_MALLOC_OVERRIDE -Wno-date-time -ftls-model=local-exec -I"$mi/include" -c "$mi/src/static.c" -o "$BUILD/mimalloc.o"
+        CROSS_LDFLAGS="$CROSS_LDFLAGS $BUILD/mimalloc.o" ;;
+      esac
       ;;
     bsd)
       TC=/opt/zig-as-llvm; export ZIG_TARGET="$TARGET"
