@@ -271,6 +271,15 @@ patch_sysroot_arc4random() {
 }
 
 # --- toolchain selection (mirrors build.sh's case "$PLATFORM") -------------
+# Link mimalloc into every executable in place of libc's malloc. musl's takes a
+# global lock, the BSDs' are slow under threads.
+link_mimalloc() {
+  local mi="$BUILD/mimalloc-2.2.4"
+  [ -f "$mi/src/static.c" ] || fetch_unpack https://github.com/microsoft/mimalloc/archive/refs/tags/v2.2.4.tar.gz "$BUILD/mimalloc.tar.gz" "$BUILD"
+  "$CROSS_CC" $CROSS_CFLAGS -O2 -DNDEBUG -DMI_MALLOC_OVERRIDE -Wno-date-time -ftls-model=local-exec -I"$mi/include" -c "$mi/src/static.c" -o "$BUILD/mimalloc.o"
+  CROSS_LDFLAGS="$CROSS_LDFLAGS $BUILD/mimalloc.o"
+}
+
 setup_toolchain() {
   CROSS_CFLAGS="-fno-sanitize=undefined"; CROSS_LDFLAGS=""; SYSTEM_NAME=Linux
   BIONIC_EXE_LDFLAGS=""
@@ -338,11 +347,7 @@ setup_toolchain() {
         *musl*) CROSS_CFLAGS="-static -fno-sanitize=undefined"; CROSS_LDFLAGS="-static" ;;
         *)      CROSS_LDFLAGS="-static-libstdc++ -static-libgcc" ;;
       esac
-      # Link mimalloc in place of libc's malloc. musl's takes a global lock.
-      local mi="$BUILD/mimalloc-2.2.4"
-      [ -f "$mi/src/static.c" ] || fetch_unpack https://github.com/microsoft/mimalloc/archive/refs/tags/v2.2.4.tar.gz "$BUILD/mimalloc.tar.gz" "$BUILD"
-      "$CROSS_CC" $CROSS_CFLAGS -O2 -DNDEBUG -DMI_MALLOC_OVERRIDE -Wno-date-time -ftls-model=local-exec -I"$mi/include" -c "$mi/src/static.c" -o "$BUILD/mimalloc.o"
-      CROSS_LDFLAGS="$CROSS_LDFLAGS $BUILD/mimalloc.o"
+      link_mimalloc
       ;;
     bsd)
       TC=/opt/zig-as-llvm; export ZIG_TARGET="$TARGET"
@@ -352,6 +357,7 @@ setup_toolchain() {
       CROSS_CC="$TC/bin/cc"; CROSS_CXX="$TC/bin/c++"; CROSS_LD="$TC/bin/ld"; CROSS_AR="$TC/bin/ar"
       CROSS_RANLIB="$TC/bin/ranlib"; CROSS_STRIP="$TC/bin/strip"; CROSS_OBJCOPY="$TC/bin/objcopy"
       NDK_HOST=linux-x86_64; SYSTEM_NAME="$(bsd_system_name)"
+      link_mimalloc
       ;;
     macos)
       # Darwin host tools use osxcross (cctools + clang wrappers); zig segfaults
