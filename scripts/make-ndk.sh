@@ -274,6 +274,7 @@ patch_sysroot_arc4random() {
 # Link mimalloc into every executable in place of libc's malloc. musl's takes a
 # global lock, the BSDs' are slow under threads.
 link_mimalloc() {
+  [ "${TARGET%%-*}" = sparc64 ] && return
   local mi="$BUILD/mimalloc-2.2.4"
   [ -f "$mi/src/static.c" ] || fetch_unpack https://github.com/microsoft/mimalloc/archive/refs/tags/v2.2.4.tar.gz "$BUILD/mimalloc.tar.gz" "$BUILD"
   local tls=local-exec
